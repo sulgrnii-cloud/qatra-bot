@@ -1,10 +1,15 @@
 import os
+import threading
 import telebot
-import requests
-from bs4 import BeautifulSoup
+from flask import Flask
 
-TOKEN = os.environ.get("BOT_TOKEN", "ضع_التوكن_هنا")
+TOKEN = os.environ.get("BOT_TOKEN", "")
 bot = telebot.TeleBot(TOKEN)
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Bot is running!"
 
 @bot.message_handler(commands=['start'])
 def start(message):
@@ -16,16 +21,17 @@ def help_cmd(message):
 
 @bot.message_handler(commands=['price'])
 def price(message):
-    try:
-        r = requests.get("https://www.goldprice.org", timeout=10)
-        soup = BeautifulSoup(r.text, 'html.parser')
-        bot.reply_to(message, "سعر الذهب اليوم: راجع موقع goldprice.org للسعر اللحظي")
-    except:
-        bot.reply_to(message, "ما قدرت اجيب السعر الحين، حاول بعد شوي")
+    bot.reply_to(message, "سعر الذهب اليوم: راجع موقع goldprice.org")
 
 @bot.message_handler(func=lambda m: True)
 def echo(message):
     bot.reply_to(message, f"وصلتني رسالتك: {message.text}\nجرب /help")
 
-print("Bot started...")
-bot.infinity_polling()
+def run_bot():
+    print("Bot started...")
+    bot.infinity_polling()
+
+if __name__ == "__main__":
+    threading.Thread(target=run_bot, daemon=True).start()
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
